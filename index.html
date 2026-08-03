@@ -851,7 +851,7 @@ lang="es">
     <div class="reveal">
       <div class="section-tag">② Calculadora de Inversión</div>
       <h2 class="section-h">Calcula tu costo<br><em style="font-style:normal;background:linear-gradient(135deg,var(--gold),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">exacto anual.</em></h2>
-      <p class="section-sub">Ajusta los parámetros y visualiza en tiempo real cuánto invierte tu empresa en la plataforma Jeeves — en USD y COP.</p>
+      <p class="section-sub">Ajusta los parámetros y visualiza en tiempo real cuánto invierte tu empresa en la plataforma Jeeves — en USD.</p>
     </div>
 
     <div class="calc-wrapper reveal">
@@ -875,10 +875,10 @@ lang="es">
             <label class="input-label">Costo mensual de la plataforma</label>
             <div class="input-row">
               <span class="input-prefix">$</span>
-              <input id="costo_plataforma" class="calc-input" type="number" value="5000" min="0" step="100" oninput="recalc()">
+              <input id="costo_plataforma" class="calc-input" type="number" value="9800" min="0" step="100" oninput="recalc()">
               <span class="input-suffix">USD/mes</span>
             </div>
-            <div class="input-hint" style="margin-top:8px;">Equivale a <span id="hint_plat_ano">USD 60,000</span> / año<span id="hint_plat_users" style="display:none;color:var(--gold);font-weight:700;"> · 800 Usuarios incluidos</span></div>
+            <div class="input-hint" style="margin-top:8px;">Equivale a <span id="hint_plat_ano">USD 117,600</span> / año <span style="color:var(--gold);font-weight:700;">· 800 Usuarios incluidos · 500 FF incluidas</span></div>
           </div>
 
           <!-- Bonificación por pronto pago -->
@@ -932,10 +932,23 @@ lang="es">
             <div class="result-row-top">
               <div>
                 <div class="result-name">Plataforma Jeeves</div>
-                <div class="result-sub" id="res_plat_users" style="display:none;color:var(--gold);font-weight:700;">800 Usuarios incluidos</div>
+                <div class="result-sub" style="color:var(--gold);font-weight:700;">800 Usuarios incluidos · 500 FF incluidas</div>
               </div>
               <div class="result-amounts">
                 <div class="result-mxn" id="res_plat_usd" style="font-size:17px;">USD 0 / año</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bonificación por pronto pago -->
+          <div class="result-row" id="res_pp_platform_row" style="display:none;">
+            <div class="result-row-top">
+              <div>
+                <div class="result-name">Bonificación por pronto pago</div>
+                <div class="result-sub">Pago anual · 2 mensualidades bonificadas</div>
+              </div>
+              <div class="result-amounts">
+                <div class="result-mxn green" id="res_pp_platform_usd" style="font-size:17px;">− USD 0</div>
               </div>
             </div>
           </div>
@@ -963,19 +976,6 @@ lang="es">
               </div>
               <div class="result-amounts">
                 <div class="result-mxn green" id="res_cb_usd" style="font-size:17px;">USD 0</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bonificación por pronto pago -->
-          <div class="result-row" id="res_pp_row" style="display:none;">
-            <div class="result-row-top">
-              <div>
-                <div class="result-name">Bonificación por pronto pago</div>
-                <div class="result-sub">Pago anual · 2 meses de plataforma bonificados</div>
-              </div>
-              <div class="result-amounts">
-                <div class="result-mxn green" id="res_pp_usd" style="font-size:17px;">USD 0</div>
               </div>
             </div>
           </div>
@@ -1253,34 +1253,26 @@ function recalc() {
   // Plataforma total — USD
   var platAnoUSD = platMesUSD * 12;
 
-  // Total investment
-  var totalAnoUSD = platAnoUSD;
-
   // Hint anual
   var hintEl = document.getElementById('hint_plat_ano');
   if (hintEl) hintEl.textContent = fusd(platAnoUSD);
-
-  // 800 Usuarios incluidos — solo si el plan mensual es USD 5,000 o USD 4,200
-  var esPlan500 = (platMesUSD === 5000 || platMesUSD === 4200);
-  var hintUsersEl = document.getElementById('hint_plat_users');
-  if (hintUsersEl) hintUsersEl.style.display = esPlan500 ? '' : 'none';
-  var resPlatUsersEl = document.getElementById('res_plat_users');
-  if (resPlatUsersEl) resPlatUsersEl.style.display = esPlan500 ? '' : 'none';
 
   // ── Savings ──
   // Cashback 1% × primeros 6 meses (sobre gasto mensual en tarjetas, en USD)
   var cbUSD = gastoMesUSD * 0.01 * 6;
 
-  // Bonificación por pronto pago — pago anual = 2 meses de plataforma bonificados
-  // (monto mostrado al cliente se fija internamente en USD 10,000)
-  var ppUSD = prontoPagoActivo ? 10000 : 0;
+  // Bonificación por pronto pago — pago anual = 2 mensualidades de la plataforma bonificadas
+  var ppUSD = prontoPagoActivo ? (platMesUSD * 2) : 0;
 
-  // Neto
+  // Total Inversión Plataforma — ya incluye la bonificación por pronto pago
+  var totalAnoUSD = platAnoUSD - ppUSD;
+
+  // Neto (Total Inversión − Cashback)
+  var netoAnoUSD = totalAnoUSD - cbUSD;
+
+  // ROI (sobre ahorros totales: cashback + bonificación)
   var totalSavingsUSD = cbUSD + ppUSD;
-  var netoAnoUSD = totalAnoUSD - totalSavingsUSD;
-
-  // ROI
-  var roi = totalAnoUSD > 0 ? (totalSavingsUSD / totalAnoUSD) * 100 : 0;
+  var roi = platAnoUSD > 0 ? (totalSavingsUSD / platAnoUSD) * 100 : 0;
 
   // ── Update gasto anual hint ──
   document.getElementById('hint_gasto_anual').textContent =
@@ -1299,12 +1291,12 @@ function recalc() {
     hide('res_cb_row');
   }
 
-  // Bonificación por pronto pago
+  // Bonificación por pronto pago (justo debajo de Plataforma Jeeves)
   if (ppUSD > 0) {
-    show('res_pp_row');
-    setText('res_pp_usd', fusd(ppUSD));
+    show('res_pp_platform_row');
+    setText('res_pp_platform_usd', '− ' + fusd(ppUSD));
   } else {
-    hide('res_pp_row');
+    hide('res_pp_platform_row');
   }
 
   // Neto
@@ -1316,7 +1308,7 @@ function recalc() {
 
   // ROI
   var roiEl = document.getElementById('res_roi');
-  if (totalAnoUSD > 0 && totalSavingsUSD > 0) {
+  if (platAnoUSD > 0 && totalSavingsUSD > 0) {
     roiEl.textContent = roi.toFixed(0) + '% de retorno';
     roiEl.style.color = roi >= 100 ? 'var(--green)' : 'var(--gold)';
     document.getElementById('roi_fill').style.width = Math.min(roi, 100) + '%';
